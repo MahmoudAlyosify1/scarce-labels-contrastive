@@ -1,0 +1,11 @@
+% Preprint version (authors shown, compact single-column layout).   Build: bash build.sh
+\documentclass[preprint,3p,10pt]{elsarticle}
+\newif\ifanon\anonfalse
+\input{preamble.tex}
+\makeatletter   % no "Preprint submitted to <journal>" footer on the preprint
+\def\ps@pprintTitle{\let\@oddhead\@empty\let\@evenhead\@empty\def\@oddfoot{\hfil\thepage\hfil}\let\@evenfoot\@oddfoot}
+\makeatother
+\begin{document}
+\input{frontmatter.tex}
+\input{body.tex}
+\end{document}
