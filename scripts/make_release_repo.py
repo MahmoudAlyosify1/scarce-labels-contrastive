@@ -19,7 +19,7 @@ KEEP_TOP = ("dlt/", "scripts/", "jobs/", "tests/", "configs/", "results/",
             "Dockerfile")
 DROP = ("paper/old_tmlr/", "paper/tmlr_submission.pdf", "paper/overleaf_project.zip", "paper/arxiv_submission.tar.gz",
         "paper/cover_letter", "paper/SUBMISSION.md", "paper/JOURNAL_NOTES.md", "paper/RELATED_WORK_NOTES.md",
-        "paper/ARXIV_METADATA.md", "paper/RESPONSE_", "paper/make_overleaf_package.sh", "scripts/make_assets_v1.py",
+        "paper/ARXIV_METADATA.md", "paper/RESPONSE_", "paper/nn_submission/", "paper/NN_UPLOAD.md", "paper/make_overleaf_package.sh", "scripts/make_assets_v1.py",
         "scripts/zenodo_upload.py", "scripts/queue_watchdog.sh", "scripts/resume_queue.sh", "scripts/resume_rev3.sh")
 BUILD_EXT = (".aux", ".log", ".out", ".blg", ".spl", ".synctex.gz", ".fls", ".fdb_latexmk")
 # the paper itself: only the built PDF (preprint layout), under a readable name
