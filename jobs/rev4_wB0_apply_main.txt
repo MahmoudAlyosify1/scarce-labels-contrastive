@@ -1,0 +1,33 @@
+# Fourth round, step 2a (started as soon as the searches of the three main encoders had finished, beside the
+# held-out-arm searches): the recipes chosen on seed 0 at 9,700 steps on the 120-recipe grid, applied to the other
+# seeds. ftsearchx_: SimCLR's recipe selected on its own 1,000 validation labels (seeds 1-4); fttw_: the same recipe
+# applied to the label-using encoders (the 'selected' column for them, seeds 0-4); ftorw_: the test-set (oracle)
+# recipe of each encoder on the other seeds (seed 0 chose it and is left out).
+# parallel: 6
+# retries: 3
+-m scripts.ft_search --name ftsearchx_simclr_all_e100_s1 --from_run simclr_all_e100_s1 --seed 1 --config_from ftsearchx_simclr_all_e100_s0 --skip_default
+-m scripts.ft_search --name ftsearchx_simclr_all_e100_s2 --from_run simclr_all_e100_s2 --seed 2 --config_from ftsearchx_simclr_all_e100_s0 --skip_default
+-m scripts.ft_search --name ftsearchx_simclr_all_e100_s3 --from_run simclr_all_e100_s3 --seed 3 --config_from ftsearchx_simclr_all_e100_s0 --skip_default
+-m scripts.ft_search --name ftsearchx_simclr_all_e100_s4 --from_run simclr_all_e100_s4 --seed 4 --config_from ftsearchx_simclr_all_e100_s0 --skip_default
+-m scripts.ft_search --name fttw_supcon_lab_f0.1_e100_s0 --from_run supcon_lab_f0.1_e100_s0 --seed 0 --config_from ftsearchx_simclr_all_e100_s0 --skip_default
+-m scripts.ft_search --name fttw_supcon_lab_f0.1_e100_s1 --from_run supcon_lab_f0.1_e100_s1 --seed 1 --config_from ftsearchx_simclr_all_e100_s0 --skip_default
+-m scripts.ft_search --name fttw_supcon_lab_f0.1_e100_s2 --from_run supcon_lab_f0.1_e100_s2 --seed 2 --config_from ftsearchx_simclr_all_e100_s0 --skip_default
+-m scripts.ft_search --name fttw_supcon_lab_f0.1_e100_s3 --from_run supcon_lab_f0.1_e100_s3 --seed 3 --config_from ftsearchx_simclr_all_e100_s0 --skip_default
+-m scripts.ft_search --name fttw_supcon_lab_f0.1_e100_s4 --from_run supcon_lab_f0.1_e100_s4 --seed 4 --config_from ftsearchx_simclr_all_e100_s0 --skip_default
+-m scripts.ft_search --name fttw_union_f0.1_e100_s0 --from_run union_f0.1_e100_s0 --seed 0 --config_from ftsearchx_simclr_all_e100_s0 --skip_default
+-m scripts.ft_search --name fttw_union_f0.1_e100_s1 --from_run union_f0.1_e100_s1 --seed 1 --config_from ftsearchx_simclr_all_e100_s0 --skip_default
+-m scripts.ft_search --name fttw_union_f0.1_e100_s2 --from_run union_f0.1_e100_s2 --seed 2 --config_from ftsearchx_simclr_all_e100_s0 --skip_default
+-m scripts.ft_search --name fttw_union_f0.1_e100_s3 --from_run union_f0.1_e100_s3 --seed 3 --config_from ftsearchx_simclr_all_e100_s0 --skip_default
+-m scripts.ft_search --name fttw_union_f0.1_e100_s4 --from_run union_f0.1_e100_s4 --seed 4 --config_from ftsearchx_simclr_all_e100_s0 --skip_default
+-m scripts.ft_search --name ftorw_simclr_all_e100_s1 --from_run simclr_all_e100_s1 --seed 1 --config_from ftorw_simclr_all_e100_s0 --skip_default
+-m scripts.ft_search --name ftorw_simclr_all_e100_s2 --from_run simclr_all_e100_s2 --seed 2 --config_from ftorw_simclr_all_e100_s0 --skip_default
+-m scripts.ft_search --name ftorw_simclr_all_e100_s3 --from_run simclr_all_e100_s3 --seed 3 --config_from ftorw_simclr_all_e100_s0 --skip_default
+-m scripts.ft_search --name ftorw_simclr_all_e100_s4 --from_run simclr_all_e100_s4 --seed 4 --config_from ftorw_simclr_all_e100_s0 --skip_default
+-m scripts.ft_search --name ftorw_supcon_lab_f0.1_e100_s1 --from_run supcon_lab_f0.1_e100_s1 --seed 1 --config_from ftorw_supcon_lab_f0.1_e100_s0 --skip_default
+-m scripts.ft_search --name ftorw_supcon_lab_f0.1_e100_s2 --from_run supcon_lab_f0.1_e100_s2 --seed 2 --config_from ftorw_supcon_lab_f0.1_e100_s0 --skip_default
+-m scripts.ft_search --name ftorw_supcon_lab_f0.1_e100_s3 --from_run supcon_lab_f0.1_e100_s3 --seed 3 --config_from ftorw_supcon_lab_f0.1_e100_s0 --skip_default
+-m scripts.ft_search --name ftorw_supcon_lab_f0.1_e100_s4 --from_run supcon_lab_f0.1_e100_s4 --seed 4 --config_from ftorw_supcon_lab_f0.1_e100_s0 --skip_default
+-m scripts.ft_search --name ftorw_union_f0.1_e100_s1 --from_run union_f0.1_e100_s1 --seed 1 --config_from ftorw_union_f0.1_e100_s0 --skip_default
+-m scripts.ft_search --name ftorw_union_f0.1_e100_s2 --from_run union_f0.1_e100_s2 --seed 2 --config_from ftorw_union_f0.1_e100_s0 --skip_default
+-m scripts.ft_search --name ftorw_union_f0.1_e100_s3 --from_run union_f0.1_e100_s3 --seed 3 --config_from ftorw_union_f0.1_e100_s0 --skip_default
+-m scripts.ft_search --name ftorw_union_f0.1_e100_s4 --from_run union_f0.1_e100_s4 --seed 4 --config_from ftorw_union_f0.1_e100_s0 --skip_default

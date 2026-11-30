@@ -1,0 +1,7 @@
+# Fourth round, step 2b: the oracle recipes of the held-out arm (chosen on seed 0) applied to seeds 1-2.
+# parallel: 4
+# retries: 3
+-m scripts.ft_search --name ftorw_hold_supcon_f0.1_e100_s1 --from_run hold_supcon_f0.1_e100_s1 --seed 1 --config_from ftorw_hold_supcon_f0.1_e100_s0 --skip_default
+-m scripts.ft_search --name ftorw_hold_supcon_f0.1_e100_s2 --from_run hold_supcon_f0.1_e100_s2 --seed 2 --config_from ftorw_hold_supcon_f0.1_e100_s0 --skip_default
+-m scripts.ft_search --name ftorw_hold_union_f0.1_e100_s1 --from_run hold_union_f0.1_e100_s1 --seed 1 --config_from ftorw_hold_union_f0.1_e100_s0 --skip_default
+-m scripts.ft_search --name ftorw_hold_union_f0.1_e100_s2 --from_run hold_union_f0.1_e100_s2 --seed 2 --config_from ftorw_hold_union_f0.1_e100_s0 --skip_default

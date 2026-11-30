@@ -1,0 +1,1 @@
+{"head": "random", "lr": 0.1, "epochs": 60, "reg": "ls", "val_acc": 86.05999946594238, "test_acc": 86.05999946594238, "reused_from": "ftorx_union_f0.1_e100_s0"}

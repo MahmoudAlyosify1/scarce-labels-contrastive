@@ -1,0 +1,1 @@
+{"head": "random", "lr": 0.03, "epochs": 60, "reg": "mixup", "test_acc": 84.73999500274658, "val_acc": 84.73999500274658}

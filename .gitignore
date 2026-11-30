@@ -5,9 +5,5 @@ ckpt/
 logs/
 data/
 *.pt
-paper/*.aux
-paper/*.log
-paper/*.out
-paper/*.blg
-paper/*.spl
-paper/*.synctex.gz
+paper/generated/
+paper/figures/

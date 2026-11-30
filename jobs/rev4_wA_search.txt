@@ -1,0 +1,43 @@
+# Fourth round: the same 120-recipe grid for every encoder at 9,700 steps.
+# SimCLR's recipe selected on the 1,000 validation labels of its own 9,700-step encoder (before: the recipe
+# selected at 19,400 steps on the 72-recipe grid); full 120-recipe oracle for the three main encoders (the 36
+# recipes of the earlier local search are reused) and for the two held-out-arm encoders. Each search is shared
+# by several worker processes.
+# parallel: 18
+# retries: 3
+-m scripts.ft_search --name ftsearchx_simclr_all_e100_s0 --from_run simclr_all_e100_s0 --seed 0 --grid ext --skip_default --worker 0
+-m scripts.ft_search --name ftsearchx_simclr_all_e100_s0 --from_run simclr_all_e100_s0 --seed 0 --grid ext --skip_default --worker 1
+-m scripts.ft_search --name ftsearchx_simclr_all_e100_s0 --from_run simclr_all_e100_s0 --seed 0 --grid ext --skip_default --worker 2
+-m scripts.ft_search --name ftsearchx_simclr_all_e100_s0 --from_run simclr_all_e100_s0 --seed 0 --grid ext --skip_default --worker 3
+-m scripts.ft_search --name ftsearchx_simclr_all_e100_s0 --from_run simclr_all_e100_s0 --seed 0 --grid ext --skip_default --worker 4
+-m scripts.ft_search --name ftsearchx_simclr_all_e100_s0 --from_run simclr_all_e100_s0 --seed 0 --grid ext --skip_default --worker 5
+-m scripts.ft_search --name ftorw_simclr_all_e100_s0 --from_run simclr_all_e100_s0 --seed 0 --oracle --grid ext --skip_default --worker 0
+-m scripts.ft_search --name ftorw_simclr_all_e100_s0 --from_run simclr_all_e100_s0 --seed 0 --oracle --grid ext --skip_default --worker 1
+-m scripts.ft_search --name ftorw_simclr_all_e100_s0 --from_run simclr_all_e100_s0 --seed 0 --oracle --grid ext --skip_default --worker 2
+-m scripts.ft_search --name ftorw_simclr_all_e100_s0 --from_run simclr_all_e100_s0 --seed 0 --oracle --grid ext --skip_default --worker 3
+-m scripts.ft_search --name ftorw_simclr_all_e100_s0 --from_run simclr_all_e100_s0 --seed 0 --oracle --grid ext --skip_default --worker 4
+-m scripts.ft_search --name ftorw_simclr_all_e100_s0 --from_run simclr_all_e100_s0 --seed 0 --oracle --grid ext --skip_default --worker 5
+-m scripts.ft_search --name ftorw_supcon_lab_f0.1_e100_s0 --from_run supcon_lab_f0.1_e100_s0 --seed 0 --oracle --grid ext --reuse_from ftorx_supcon_lab_f0.1_e100_s0 --skip_default --worker 0
+-m scripts.ft_search --name ftorw_supcon_lab_f0.1_e100_s0 --from_run supcon_lab_f0.1_e100_s0 --seed 0 --oracle --grid ext --reuse_from ftorx_supcon_lab_f0.1_e100_s0 --skip_default --worker 1
+-m scripts.ft_search --name ftorw_supcon_lab_f0.1_e100_s0 --from_run supcon_lab_f0.1_e100_s0 --seed 0 --oracle --grid ext --reuse_from ftorx_supcon_lab_f0.1_e100_s0 --skip_default --worker 2
+-m scripts.ft_search --name ftorw_supcon_lab_f0.1_e100_s0 --from_run supcon_lab_f0.1_e100_s0 --seed 0 --oracle --grid ext --reuse_from ftorx_supcon_lab_f0.1_e100_s0 --skip_default --worker 3
+-m scripts.ft_search --name ftorw_supcon_lab_f0.1_e100_s0 --from_run supcon_lab_f0.1_e100_s0 --seed 0 --oracle --grid ext --reuse_from ftorx_supcon_lab_f0.1_e100_s0 --skip_default --worker 4
+-m scripts.ft_search --name ftorw_supcon_lab_f0.1_e100_s0 --from_run supcon_lab_f0.1_e100_s0 --seed 0 --oracle --grid ext --reuse_from ftorx_supcon_lab_f0.1_e100_s0 --skip_default --worker 5
+-m scripts.ft_search --name ftorw_union_f0.1_e100_s0 --from_run union_f0.1_e100_s0 --seed 0 --oracle --grid ext --reuse_from ftorx_union_f0.1_e100_s0 --skip_default --worker 0
+-m scripts.ft_search --name ftorw_union_f0.1_e100_s0 --from_run union_f0.1_e100_s0 --seed 0 --oracle --grid ext --reuse_from ftorx_union_f0.1_e100_s0 --skip_default --worker 1
+-m scripts.ft_search --name ftorw_union_f0.1_e100_s0 --from_run union_f0.1_e100_s0 --seed 0 --oracle --grid ext --reuse_from ftorx_union_f0.1_e100_s0 --skip_default --worker 2
+-m scripts.ft_search --name ftorw_union_f0.1_e100_s0 --from_run union_f0.1_e100_s0 --seed 0 --oracle --grid ext --reuse_from ftorx_union_f0.1_e100_s0 --skip_default --worker 3
+-m scripts.ft_search --name ftorw_union_f0.1_e100_s0 --from_run union_f0.1_e100_s0 --seed 0 --oracle --grid ext --reuse_from ftorx_union_f0.1_e100_s0 --skip_default --worker 4
+-m scripts.ft_search --name ftorw_union_f0.1_e100_s0 --from_run union_f0.1_e100_s0 --seed 0 --oracle --grid ext --reuse_from ftorx_union_f0.1_e100_s0 --skip_default --worker 5
+-m scripts.ft_search --name ftorw_hold_supcon_f0.1_e100_s0 --from_run hold_supcon_f0.1_e100_s0 --seed 0 --oracle --grid ext --skip_default --worker 0
+-m scripts.ft_search --name ftorw_hold_supcon_f0.1_e100_s0 --from_run hold_supcon_f0.1_e100_s0 --seed 0 --oracle --grid ext --skip_default --worker 1
+-m scripts.ft_search --name ftorw_hold_supcon_f0.1_e100_s0 --from_run hold_supcon_f0.1_e100_s0 --seed 0 --oracle --grid ext --skip_default --worker 2
+-m scripts.ft_search --name ftorw_hold_supcon_f0.1_e100_s0 --from_run hold_supcon_f0.1_e100_s0 --seed 0 --oracle --grid ext --skip_default --worker 3
+-m scripts.ft_search --name ftorw_hold_supcon_f0.1_e100_s0 --from_run hold_supcon_f0.1_e100_s0 --seed 0 --oracle --grid ext --skip_default --worker 4
+-m scripts.ft_search --name ftorw_hold_supcon_f0.1_e100_s0 --from_run hold_supcon_f0.1_e100_s0 --seed 0 --oracle --grid ext --skip_default --worker 5
+-m scripts.ft_search --name ftorw_hold_union_f0.1_e100_s0 --from_run hold_union_f0.1_e100_s0 --seed 0 --oracle --grid ext --skip_default --worker 0
+-m scripts.ft_search --name ftorw_hold_union_f0.1_e100_s0 --from_run hold_union_f0.1_e100_s0 --seed 0 --oracle --grid ext --skip_default --worker 1
+-m scripts.ft_search --name ftorw_hold_union_f0.1_e100_s0 --from_run hold_union_f0.1_e100_s0 --seed 0 --oracle --grid ext --skip_default --worker 2
+-m scripts.ft_search --name ftorw_hold_union_f0.1_e100_s0 --from_run hold_union_f0.1_e100_s0 --seed 0 --oracle --grid ext --skip_default --worker 3
+-m scripts.ft_search --name ftorw_hold_union_f0.1_e100_s0 --from_run hold_union_f0.1_e100_s0 --seed 0 --oracle --grid ext --skip_default --worker 4
+-m scripts.ft_search --name ftorw_hold_union_f0.1_e100_s0 --from_run hold_union_f0.1_e100_s0 --seed 0 --oracle --grid ext --skip_default --worker 5

@@ -80,10 +80,14 @@ def seeds(cfg):
 
 
 # Post-processing runs, in order of preference: the third revision widened the recipe grid (lr up to 0.3, up
-# to 240 passes); its runs (ftorx_, ftsx_, fttx_) replace those of the 72-recipe grid wherever they exist.
-PREFIX = {"ft": ["ft_"], "ftt": ["ftsx_", "ftsearch_"], "ftd": ["ftsx_", "ftsearch_"], "fm": ["fixmatch_from_"],
-          "dist": ["distill_"], "fto": ["ftorx_", "ftoracle_"], "fto0": ["ftorx_", "ftoracle_"],
-          "ftx": ["fttx_", "fttransfer_"]}
+# to 240 passes); its runs (ftorx_, ftsx_, fttx_) replace those of the 72-recipe grid wherever they exist. The
+# fourth round searched the full 120-recipe grid for every encoder at 9,700 steps (ftsearchx_: SimCLR's selection;
+# ftorw_: full test-set oracle; fttw_: SimCLR's new selection applied to the label-using encoders); these runs
+# come first.
+NEW_SRC = ("ftorw_", "ftsearchx_", "fttw_", "ftorx_", "ftsx_", "fttx_")
+PREFIX = {"ft": ["ft_"], "ftt": ["ftsearchx_", "ftsx_", "ftsearch_"], "ftd": ["ftsx_", "ftsearch_"],
+          "fm": ["fixmatch_from_"], "dist": ["distill_"], "fto": ["ftorw_", "ftorx_", "ftoracle_"],
+          "fto0": ["ftorw_", "ftorx_", "ftoracle_"], "ftx": ["fttw_", "fttx_", "fttransfer_"]}
 
 
 def source_prefix(cfg, kind):
@@ -280,8 +284,8 @@ def cmp(a, pa, b, pb=None, dataset="cifar10"):
     sa_, sb_ = SRC.get((a, "ftt" if pa == "fts" and label_free(a) else "ftx" if pa == "fts" else pa), a), \
         SRC.get((b, "ftt" if (pb or pa) == "fts" and label_free(b) else "ftx" if (pb or pa) == "fts" else (pb or pa)), b)
     key = f"{a}|{pa}|{sorted(ca)}|{b}|{pb or pa}|{sorted(cb)}|{N_BOOT}"
-    if sa_.startswith(("ftorx_", "ftsx_", "fttx_")) or sb_.startswith(("ftorx_", "ftsx_", "fttx_")):
-        key += f"|{sa_}|{sb_}"     # third-revision sources; older keys are unchanged so the cache stays valid
+    if sa_.startswith(NEW_SRC) or sb_.startswith(NEW_SRC):
+        key += f"|{sa_}|{sb_}"     # third/fourth-revision sources; older keys are unchanged so the cache stays valid
     if key not in CACHE:
         CACHE[key] = {k: (float(v) if not isinstance(v, (bool, int)) else v)
                       for k, v in st.hierarchical_bootstrap(ca, cb, n_boot=N_BOOT).items()}
@@ -323,6 +327,11 @@ for _p, _q, _n in (("lp5", "lp5ho", "LP-5k"), ("fts", "ftt", "FT-5k (selected re
                        rf"\simclr $-$ {_t} (held out)", "simclr_all_e200", _p, f"hold_{_k}_f0.1_e200", _q))
         FAMILY.append((f"simclr-hold{_k}:{_q}:e100", f"{_n}, 1,000 labels held out from the label-using loss, 9,700 steps",
                        rf"\simclr $-$ {_t} (held out)", "simclr_all_e100", _p, f"hold_{_k}_f0.1_e100", _q))
+# fourth round: the held-out arm with its own full 120-recipe test-set oracle at 9,700 steps (seeds 1-2), against
+# SimCLR's full 120-recipe oracle (seeds 1-4)
+for _k, _t in (("supcon", r"\supcon"), ("union", r"\union")):
+    FAMILY.append((f"simclr-hold{_k}:fto:e100", "FT-5k (oracle recipe), 1,000 labels held out from the label-using loss, 9,700 steps",
+                   rf"\simclr $-$ {_t} (held out)", "simclr_all_e100", "fto", f"hold_{_k}_f0.1_e100", "fto"))
 for E, steps in ((100, "9,700"), (200, "19,400")):      # the uniform-batch variant of SupCon+U (reviewer comment 7)
     for _p, _n in (("lp50", "LP-50k"), ("ft", "FT-5k")):
         FAMILY.append((f"unionunif-union:{_p}:e{E}", f"SupCon+U variants, {_n}, {steps} steps",
@@ -650,39 +659,49 @@ def recipe(b):
     return f"{'LP' if b['head'] == 'lp' else 'random'} head, lr {b['lr']:g}, {b['epochs']} passes, {REGN[b['reg']]}"
 
 
-rows = []
-for name, c in ENC:
-    a, o = RUN.get(f"{source_prefix(c, 'ftt')}{c}_s0"), RUN.get(f"{source_prefix(c, 'fto')}{c}_s0")
-    if a and a.get("grid"):
-        g = a["grid"]
-        vals = [x["val_acc"] for x in g]
-        M[f"ftgrid:{c}:valmin"], M[f"ftgrid:{c}:valmax"] = f"{min(vals):.1f}", f"{max(vals):.1f}"
-        M[f"ftgrid:{c}:valrange"] = f"{max(vals) - min(vals):.1f}"
-        rows.append(f"{name} & label split & {recipe(a['best'])} & {min(vals):.1f}--{max(vals):.1f} & {MS(c, 'ftt')} \\\\")
-    if o and o.get("grid"):
-        g = o["grid"]
-        tv = [x["test_acc"] for x in g]
-        M[f"ftgrid:{c}:testmin"], M[f"ftgrid:{c}:testmax"] = f"{min(tv):.1f}", f"{max(tv):.1f}"
-        for head in ("lp", "random"):
-            M[f"ftgrid:{c}:{head}"] = f"{max(x['test_acc'] for x in g if x['head'] == head):.1f}"
-        for reg in ("none", "ls", "mixup"):
-            M[f"ftgrid:{c}:{reg}"] = f"{max(x['test_acc'] for x in g if x['reg'] == reg):.1f}"
-        M[f"ftgrid:{c}:recipe"] = recipe(o["best"])
-        M[f"ftgrid:{c}:nrecipes"] = str(len(g))
-        rows.append(f"{name} & test set (oracle) & {recipe(o['best'])} & {min(tv):.1f}--{max(tv):.1f} & {MS(c, 'fto')} \\\\")
-    if len(V(c, "ftx")):
-        rows.append(f"{name} & recipe of \\simclr & -- & -- & {MS(c, 'ftx')} \\\\")
-    rows.append(r"\addlinespace")
-write("tab_ftsearch.tex", "\\begin{tabular}{lllcc}\n\\toprule\nencoder & recipe chosen on & chosen recipe & range of the selection score over the grid & "
-      "test accuracy \\\\\n\\midrule\n" + ("\n".join(rows[:-1]) if rows else r"\multicolumn{5}{c}{--} \\")
-      + "\n\\bottomrule\n\\end{tabular}")
+def ftsearch_table(encs, fname):
+    rows = []
+    for name, c in encs:
+        a, o = RUN.get(f"{source_prefix(c, 'ftt')}{c}_s0"), RUN.get(f"{source_prefix(c, 'fto')}{c}_s0")
+        if a and a.get("grid"):
+            g = a["grid"]
+            vals = [x["val_acc"] for x in g]
+            M[f"ftgrid:{c}:valmin"], M[f"ftgrid:{c}:valmax"] = f"{min(vals):.1f}", f"{max(vals):.1f}"
+            M[f"ftgrid:{c}:valrange"] = f"{max(vals) - min(vals):.1f}"
+            rows.append(f"{name} & label split & {recipe(a['best'])} & {min(vals):.1f}--{max(vals):.1f} & {MS(c, 'ftt')} \\\\")
+        if o and o.get("grid"):
+            g = o["grid"]
+            tv = [x["test_acc"] for x in g]
+            M[f"ftgrid:{c}:testmin"], M[f"ftgrid:{c}:testmax"] = f"{min(tv):.1f}", f"{max(tv):.1f}"
+            for k_, v_ in (("head", "lp"), ("head", "random"), ("reg", "none"), ("reg", "ls"), ("reg", "mixup")):
+                sel = [x["test_acc"] for x in g if x[k_] == v_]
+                if sel:
+                    M[f"ftgrid:{c}:{v_}"] = f"{max(sel):.1f}"
+            M[f"ftgrid:{c}:recipe"] = recipe(o["best"])
+            M[f"ftgrid:{c}:nrecipes"] = str(len(g))
+            rows.append(f"{name} & test set (oracle) & {recipe(o['best'])} & {min(tv):.1f}--{max(tv):.1f} & {MS(c, 'fto')} \\\\")
+        if len(V(c, "ftx")):
+            rows.append(f"{name} & recipe of \\simclr & -- & -- & {MS(c, 'ftx')} \\\\")
+        rows.append(r"\addlinespace")
+    write(fname, "\\begin{tabular}{lllcc}\n\\toprule\nencoder & recipe chosen on & chosen recipe & range of the selection score over the grid & "
+          "test accuracy \\\\\n\\midrule\n" + ("\n".join(rows[:-1]) if rows else r"\multicolumn{5}{c}{--} \\")
+          + "\n\\bottomrule\n\\end{tabular}")
+
+
+ftsearch_table(ENC, "tab_ftsearch.tex")
+# fourth round: at 9,700 steps every encoder was searched on the same 120-recipe grid
+ftsearch_table([(r"\simclr", "simclr_all_e100"), (r"\supcon", "supcon_lab_f0.1_e100"), (r"\union", "union_f0.1_e100"),
+                (r"\supcon (1,000 held out)", "hold_supcon_f0.1_e100"), (r"\union (1,000 held out)", "hold_union_f0.1_e100")],
+               "tab_ftsearch_e100.tex")
 
 # the widened grid: did any best recipe sit at its new edge (lr 0.3 or 240 passes)?
 for c in ("simclr_all_e200", "supcon_lab_f0.1_e200", "union_f0.1_e200", "twostage_simclr200_supcon5",
-          "simclr_all_e100", "supcon_lab_f0.1_e100", "union_f0.1_e100"):
+          "simclr_all_e100", "supcon_lab_f0.1_e100", "union_f0.1_e100", "hold_supcon_f0.1_e100", "hold_union_f0.1_e100"):
     for kind in ("fto", "ftt"):
         o = RUN.get(f"{source_prefix(c, kind)}{c}_s0")
-        if o and o.get("grid") and source_prefix(c, kind) in ("ftorx_", "ftsx_"):
+        if o and o.get("grid") and source_prefix(c, kind) in ("ftorx_", "ftsx_", "ftorw_", "ftsearchx_", "ftsearch_"):
+            M[f"ftx:{kind}:{c}:n"] = str(len(o["grid"]))
+            M[f"ftx:{kind}:{c}:max"] = f"{max(x['test_acc' if kind == 'fto' else 'val_acc'] for x in o['grid']):.1f}"
             b_ = o["best"]
             M[f"ftx:{kind}:{c}:recipe"] = recipe(b_)
             M[f"ftx:{kind}:{c}:edge"] = "yes" if (b_["lr"] == 0.3 or b_["epochs"] == 240) else "no"
@@ -727,7 +746,7 @@ for E, steps in ((100, "9,700"), (200, "19,400")):
             (r"\union", "4,000 (1,000 held out)", f"hold_union_f0.1_e{E}", "lp5ho", "ftt")]
     if not nseeds(HOLD[2][2]):
         continue
-    rows.append(rf"\multicolumn{{7}}{{l}}{{\emph{{{steps} steps}}}} \\")
+    rows.append(rf"\multicolumn{{8}}{{l}}{{\emph{{{steps} steps}}}} \\")
     for name, lab, c, plp, pft in HOLD:
         if not nseeds(c):
             continue
@@ -738,9 +757,10 @@ for E, steps in ((100, "9,700"), (200, "19,400")):
         def MS3(cfg, proto):      # every column of this table on the three seeds that all its arms have
             v = V(cfg, proto, only=(0, 1, 2))
             return "--" if not len(v) else f"{v.mean():.1f}" + (rf"{{\scriptsize$\,\pm\,${v.std(ddof=1):.1f}}}" if len(v) > 1 else "")
-        rows.append(f"\\quad {name} & {lab} & {MS3(c, 'lp50')} & {MS3(c, plp)} & {MS3(c, 'ftd' if pft != 'ftx' else 'ft')} & "
-                    f"{MS3(c, pft)} & {vmax} \\\\")
-        for p_ in ("lp50", plp, "ftd", "ft", pft):      # the same three seeds, for the text
+        pdef = "ftd" if pft != "ftx" and len(V(c, "ftd", only=(0, 1, 2))) else "ft"   # default recipe on the same seeds
+        rows.append(f"\\quad {name} & {lab} & {MS3(c, 'lp50')} & {MS3(c, plp)} & {MS3(c, pdef)} & "
+                    f"{MS3(c, pft)} & {MS3(c, 'fto')} & {vmax} \\\\")
+        for p_ in ("lp50", plp, "ftd", "ft", pft, "fto"):      # fto: seed 0 chose the recipe, so seeds 1-2      # the same three seeds, for the text
             v = V(c, p_, only=(0, 1, 2))
             if len(v):
                 M[f"s3:{c}:{p_}"] = f"{v.mean():.1f}"
@@ -748,9 +768,9 @@ for E, steps in ((100, "9,700"), (200, "19,400")):
             v = V(c, "ho:" + k)
             if len(v):
                 M[f"hold:{c}:{k}"] = f"{v.mean():.2f}" if "cdnv" in k else f"{v.mean():.1f}"
-write("tab_heldout.tex", "\\begin{tabular}{llccccc}\n\\toprule\n & & oracle labels & \\multicolumn{3}{c}{label budget (5,000 labels)} & \\\\\n"
-      "\\cmidrule(lr){3-3}\\cmidrule(lr){4-6}\nencoder & labels in the loss & LP-50k & LP-5k & FT-5k (default) & "
-      "FT-5k (selected) & best validation score \\\\\n\\midrule\n" + ("\n".join(rows) if rows else r"\multicolumn{7}{c}{--} \\")
+write("tab_heldout.tex", "\\begin{tabular}{llcccccc}\n\\toprule\n & & oracle labels & \\multicolumn{4}{c}{label budget (5,000 labels)} & \\\\\n"
+      "\\cmidrule(lr){3-3}\\cmidrule(lr){4-7}\nencoder & labels in the loss & LP-50k & LP-5k & FT-5k (default) & "
+      "FT-5k (selected) & FT-5k (oracle) & best validation score \\\\\n\\midrule\n" + ("\n".join(rows) if rows else r"\multicolumn{8}{c}{--} \\")
       + "\n\\bottomrule\n\\end{tabular}")
 
 # ----------------------------------------------------------------------------
@@ -1262,6 +1282,16 @@ for k, tmpl in (("supcon", "supcon_lab_f0.1_e{E}"), ("union", "union_f0.1_e{E}")
             v = (mean(x, "lp50") - mean(s_, "lp50")) - (mean(x, p_) - mean(s_, p_))
             if np.isfinite(v):
                 M[f"ov:{k}:e{E}:{p_}"] = f"{v:.1f}"
+# fourth round: the full 120-recipe oracle of SupCon and SupCon+U at 9,700 steps chose the same recipe as the earlier
+# 36-recipe local search, so the two runs of that recipe on seeds 1-4 measure the run-to-run variation of fine-tuning
+for k in ("supcon_lab_f0.1_e100", "union_f0.1_e100"):
+    a_, b_ = RUN.get(f"ftorw_{k}_s0"), RUN.get(f"ftorx_{k}_s0")
+    if a_ and b_ and a_["best"] == b_["best"]:
+        d_ = [abs(RUN[f"ftorw_{k}_s{s}"]["metrics"]["finetune_tuned_acc"] - RUN[f"ftorx_{k}_s{s}"]["metrics"]["finetune_tuned_acc"])
+              for s in range(1, 5) if f"ftorw_{k}_s{s}" in RUN and f"ftorx_{k}_s{s}" in RUN]
+        if d_:
+            M[f"rerun:{k}:maxdiff"] = f"{max(d_):.1f}"
+            M[f"rerun:{k}:meandiff"] = f"{abs(np.mean([RUN[f'ftorw_{k}_s{s}']['metrics']['finetune_tuned_acc'] for s in range(1, 5)]) - np.mean([RUN[f'ftorx_{k}_s{s}']['metrics']['finetune_tuned_acc'] for s in range(1, 5)])):.1f}"
 for E in (100, 200):      # the uniform-batch variant of SupCon+U against SimCLR (reviewer comment 7)
     for p_ in ("lp50", "ft"):
         diffmacro(f"simclr-unionunif:{p_}:e{E}", f"simclr_all_e{E}", p_, f"unionunif_f0.1_e{E}", p_)

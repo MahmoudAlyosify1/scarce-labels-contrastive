@@ -1,0 +1,1 @@
+{"head": "random", "lr": 0.3, "epochs": 60, "reg": "mixup", "val_acc": 85.78000068664551, "test_acc": 85.78000068664551, "reused_from": "ftorx_supcon_lab_f0.1_e100_s0"}

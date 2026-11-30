@@ -61,25 +61,41 @@ def _alive(pid):
 
 
 def claim(path):
-    """Create ``path`` exclusively (holding our pid); a lock left by a dead process is taken over."""
-    for _ in range(2):
-        try:
-            fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-            os.write(fd, str(os.getpid()).encode())
-            os.close(fd)
-            return True
-        except FileExistsError:
+    """Create ``path`` exclusively, holding our pid; a lock left by a dead process is taken over.
+
+    The lock appears with its content in one step (hard link of a file that already holds the pid), so another
+    process never reads an empty lock and mistakes it for a dead one. An empty lock (written by an older version
+    of this function, between creating the file and writing the pid) counts as live for a minute."""
+    tmp = f"{path}.{os.getpid()}.tmp"
+    with open(tmp, "w") as fh:
+        fh.write(str(os.getpid()))
+    try:
+        for _ in range(2):
             try:
-                pid = int(open(path).read().strip() or 0)
-            except (OSError, ValueError):
-                pid = 0
-            if pid and _alive(pid):
-                return False
-            try:
-                os.remove(path)
-            except FileNotFoundError:
-                pass
-    return False
+                os.link(tmp, path)
+                return True
+            except FileExistsError:
+                try:
+                    txt = open(path).read().strip()
+                    age = time.time() - os.path.getmtime(path)
+                except OSError:
+                    continue                  # removed in the meantime: try again
+                if not txt:
+                    if age < 60:
+                        return False
+                elif _alive(int(txt)):
+                    return False
+                release(path)
+        return False
+    finally:
+        release(tmp)
+
+
+def release(path):
+    try:
+        os.remove(path)
+    except FileNotFoundError:
+        pass
 
 
 def finetune(enc_sd, backbone, data, fit_idx, eval_x, eval_y, cfg, seed, dev="cuda", batch=128):
@@ -208,7 +224,7 @@ def main():
                 if os.path.exists(f) or not claim(f[:-5] + ".lock"):
                     continue
                 if os.path.exists(f):   # finished by another worker between the two checks
-                    os.remove(f[:-5] + ".lock")
+                    release(f[:-5] + ".lock")
                     continue
                 if args.oracle:
                     acc, _ = finetune(enc_sd, args.backbone, data, labeled, data["test_x"], data["test_y"], cfg, args.seed)
@@ -217,9 +233,10 @@ def main():
                     acc, _ = finetune(enc_sd, args.backbone, data, fit_idx, data["train_x"][vi], data["train_y"][vi], cfg,
                                       args.seed)
                     row = {**cfg, "val_acc": acc}
-                json.dump(row, open(f + ".tmp", "w"))
-                os.replace(f + ".tmp", f)
-                os.remove(f[:-5] + ".lock")
+                tmpf = f"{f}.{os.getpid()}.tmp"
+                json.dump(row, open(tmpf, "w"))
+                os.replace(tmpf, f)
+                release(f[:-5] + ".lock")
                 print(f"{args.from_run} [w{args.worker}] {cfg} {'test' if args.oracle else 'val'} {acc:.2f} "
                       f"({time.time() - t0:.0f}s)", flush=True)
             missing = [c for c in cfgs if not os.path.exists(os.path.join(cache, recipe_key(c) + ".json"))]
@@ -238,7 +255,7 @@ def main():
                 return
             time.sleep(20)
         if os.path.exists(out_path):
-            os.remove(os.path.join(out_dir, "final.lock"))
+            release(os.path.join(out_dir, "final.lock"))
             return
     test_acc, pred = finetune(enc_sd, args.backbone, data, labeled, data["test_x"], data["test_y"], best, args.seed)
     default = {"head": "lp", "lr": 0.01, "epochs": 60, "reg": "none"}
@@ -252,8 +269,7 @@ def main():
     np.savez_compressed(os.path.join(out_dir, "preds.npz"), finetune_tuned=pred.cpu().numpy().astype(np.int16))
     json.dump(res, open(out_path + ".tmp", "w"), indent=1)
     os.replace(out_path + ".tmp", out_path)
-    if os.path.exists(os.path.join(out_dir, "final.lock")):
-        os.remove(os.path.join(out_dir, "final.lock"))
+    release(os.path.join(out_dir, "final.lock"))
     print(f"[done] {args.from_run}: best {best} -> test {test_acc:.2f} (default recipe {default_acc})", flush=True)
 
 

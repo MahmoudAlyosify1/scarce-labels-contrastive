@@ -1,0 +1,1 @@
+{"head": "lp", "lr": 0.1, "epochs": 240, "reg": "mixup", "val_acc": 86.87999844551086, "test_acc": 86.87999844551086, "reused_from": "ftorx_supcon_lab_f0.1_e100_s0"}

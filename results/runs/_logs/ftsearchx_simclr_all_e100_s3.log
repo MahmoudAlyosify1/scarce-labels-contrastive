@@ -1,0 +1,1 @@
+[done] simclr_all_e100_s3: best {'head': 'lp', 'lr': 0.03, 'epochs': 120, 'reg': 'mixup'} -> test 87.33 (default recipe None)
